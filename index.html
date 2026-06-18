@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<meta name="color-scheme" content="light">
+<title>Sociograma · 5° año</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F3EE; --surface:#FFFFFF; --ink:#262624; --ink-soft:#6B6963;
+  --accent:#4B7864; --accent-soft:#E4ECE7; --warn-soft:#FBF1DC; --warn-ink:#5A4621;
+  --danger:#A8453B; --border:#E5E1D8; --radius:14px;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+h1,h2,h3,.brand{font-family:"Sora",sans-serif;}
+.container{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:20px 18px 40px;}
+.topbar{display:flex;align-items:center;gap:9px;margin-bottom:20px;}
+.topbar .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+.topbar .brand{font-weight:600;font-size:15px;color:var(--ink);}
+.screen{display:none;flex-direction:column;flex:1;}
+.screen.active{display:flex;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px 20px;box-shadow:0 1px 2px rgba(0,0,0,.03);}
+.role-grid{display:flex;flex-direction:column;gap:12px;margin-top:16px;}
+.role-btn{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;font-size:16px;font-weight:600;color:var(--ink);cursor:pointer;}
+.role-btn small{display:block;font-weight:400;color:var(--ink-soft);margin-top:4px;font-size:13px;}
+.progress-track{height:6px;background:var(--border);border-radius:6px;overflow:hidden;margin-bottom:20px;}
+.progress-fill{height:100%;background:var(--accent);border-radius:6px;transition:width .25s ease;}
+@media (prefers-reduced-motion:reduce){.progress-fill{transition:none;}}
+.q-label{font-size:18px;font-weight:600;line-height:1.35;margin-bottom:6px;}
+.q-helper{font-size:13px;color:var(--ink-soft);margin-bottom:14px;line-height:1.45;}
+input[type=text],input[type=password],textarea{width:100%;border:1px solid var(--border);border-radius:10px;padding:13px 14px;font-size:16px;font-family:inherit;background:var(--surface);color:var(--ink);}
+textarea{min-height:90px;resize:vertical;}
+.choice-list{display:flex;flex-direction:column;gap:10px;}
+.choice-item{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:13px 14px;cursor:pointer;}
+.choice-item input{accent-color:var(--accent);width:18px;height:18px;flex-shrink:0;}
+.choice-item.selected{border-color:var(--accent);background:var(--accent-soft);}
+.nav-row{display:flex;gap:10px;margin-top:auto;padding-top:18px;}
+.btn{flex:1;border:none;border-radius:10px;padding:14px 16px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-secondary{background:transparent;border:1px solid var(--border);color:var(--ink);}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-block{width:100%;}
+.center-msg{text-align:center;padding:40px 10px;}
+.center-msg .big{font-size:38px;margin-bottom:8px;}
+.fallback-box textarea{font-family:ui-monospace,monospace;font-size:12px;}
+.stat-row{display:flex;justify-content:space-between;font-size:14px;color:var(--ink-soft);margin-bottom:18px;}
+.rank-item{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.rank-name{width:40%;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rank-bar-track{flex:1;background:var(--border);border-radius:6px;height:10px;overflow:hidden;}
+.rank-bar-fill{height:100%;background:var(--accent);}
+.rank-count{width:22px;text-align:right;font-size:13px;color:var(--ink-soft);}
+.section-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);margin:22px 0 10px;}
+.flag-box{background:var(--warn-soft);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--warn-ink);margin-top:10px;line-height:1.5;}
+details summary{cursor:pointer;font-weight:600;padding:10px 0;font-size:14px;}
+.raw-row{border-top:1px solid var(--border);padding:10px 0;font-size:13px;}
+.raw-row b{display:block;margin-bottom:4px;}
+.choice-bar-row{margin-bottom:12px;}
+.choice-bar-label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;}
+.muted{font-size:13px;color:var(--ink-soft);}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar"><span class="dot"></span><span class="brand">Sociograma · 5° año</span></div>
+
+  <div id="screen-role" class="screen active">
+    <div class="card">
+      <h2 style="margin-top:0;">¿Quién entra?</h2>
+      <p class="muted" style="margin-top:-6px;">Una encuesta corta para entender cómo se relaciona el curso.</p>
+      <div class="role-grid">
+        <button class="role-btn" onclick="chooseRole('student')">Soy alumno/a<small>Completar la encuesta (5 min, privada)</small></button>
+        <button class="role-btn" onclick="chooseRole('teacher')">Soy el/la profe<small>Ver los resultados agregados</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-student" class="screen">
+    <div class="progress-track"><div id="progressFill" class="progress-fill" style="width:0%"></div></div>
+    <div class="card" style="flex:1;display:flex;flex-direction:column;">
+      <div id="stepBody" style="flex:1;"></div>
+      <div class="nav-row">
+        <button id="btnBack" class="btn btn-secondary" onclick="goBack()">Atrás</button>
+        <button id="btnNext" class="btn btn-primary" onclick="goNext()">Siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-student-saving" class="screen">
+    <div class="card center-msg"><div class="big">···</div><p>Guardando tu respuesta…</p></div>
+  </div>
+
+  <div id="screen-student-done" class="screen">
+    <div class="card center-msg">
+      <div class="big">✓</div>
+      <h2 style="margin:0 0 6px;">¡Listo, gracias!</h2>
+      <p class="muted">Tu respuesta quedó guardada de forma privada.</p>
+    </div>
+  </div>
+
+  <div id="screen-student-fallback" class="screen">
+    <div class="card fallback-box">
+      <h3 style="margin-top:0;">No se pudo guardar automáticamente</h3>
+      <p class="muted">Copiá este texto y enviaselo a tu profe por el medio que te indique:</p>
+      <textarea id="fallbackText" rows="9" readonly></textarea>
+      <button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="copyFallback()">Copiar</button>
+      <p id="copyMsg" style="text-align:center;font-size:13px;color:var(--accent);min-height:18px;"></p>
+    </div>
+  </div>
+
+  <div id="screen-teacher-auth" class="screen">
+    <div class="card">
+      <h2 style="margin-top:0;">Acceso docente</h2>
+      <p class="muted">Ingresá la contraseña para ver los resultados.</p>
+      <input type="password" id="teacherPasswordInput" placeholder="Contraseña" style="margin-bottom:10px;">
+      <p id="teacherAuthError" style="color:var(--danger);font-size:13px;min-height:16px;margin:0 0 10px;"></p>
+      <button class="btn btn-primary btn-block" onclick="checkTeacherPassword()">Entrar</button>
+    </div>
+  </div>
+
+  <div id="screen-teacher-dashboard" class="screen">
+    <div class="card" style="margin-bottom:14px;">
+      <button class="btn btn-secondary btn-block" onclick="loadDashboard()">Actualizar resultados</button>
+    </div>
+    <div class="card" id="dashboardBody"></div>
+    <button class="btn btn-danger btn-block" style="margin-top:14px;" onclick="clearAllResponses()">Borrar todas las respuestas</button>
+  </div>
+</div>
+
+<script>
+// ───────────────────────────────────────────────
+// CAMBIÁ esta contraseña antes de compartir el link con el curso.
+// No es seguridad real (cualquiera que vea el código fuente la encuentra),
+// es solo un freno para que un alumno no entre por curiosidad a un click.
+const TEACHER_PASSWORD = "quinto2026";
+// ───────────────────────────────────────────────
+
+const QUESTIONS = [
+  { id:'q1', type:'names', label:'¿Con quién elegirías trabajar en un proyecto grupal este año?', helper:'Escribí hasta 3 nombres, separados por coma.' },
+  { id:'q2', type:'names', label:'Si tuvieras que pedir un consejo o ayuda con algo personal, ¿a quién de tus compañeros se lo pedirías?', helper:'Hasta 2 nombres, separados por coma.' },
+  { id:'q3', type:'names', label:'¿Con quién compartís más tiempo fuera del horario escolar?', helper:'Después de clase, fines de semana. Hasta 3 nombres.' },
+  { id:'q4', type:'choice', label:'¿Sentís que el curso funciona como un solo grupo o como varios grupos separados?', options:['Un solo grupo','Varios grupos chicos','No sé'] },
+  { id:'q5', type:'choice', label:'Cuando alguien te cuenta algo que dijo otro compañero sobre vos o sobre un tercero, ¿qué hacés generalmente?', options:['Lo repito tal cual lo escuché','Trato de verificarlo antes de comentarlo','Prefiero no decir nada','Depende de la situación'] },
+  { id:'q6', type:'choice', label:'¿Te pasó este año que algo que dijiste o hiciste llegó distorsionado a otra persona?', options:['Sí','No','No estoy seguro'] },
+  { id:'q7', type:'text', label:'Si pudieras cambiar algo del clima del curso, ¿qué sería?', helper:'Esta respuesta es opcional.' }
+];
+
+let state = { name:'', step:-1, answers:{} };
+
+function $(id){ return document.getElementById(id); }
+function escapeHtml(str){ if(str==null) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escapeAttr(str){ return String(str).replace(/'/g,"\\'"); }
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function chooseRole(role){
+  if(role==='student'){
+    state = { name:'', step:-1, answers:{} };
+    showScreen('screen-student');
+    renderStudentStep();
+  } else {
+    showScreen('screen-teacher-auth');
+  }
+}
+
+function renderStudentStep(){
+  const total = QUESTIONS.length + 1;
+  const current = state.step + 1;
+  $('progressFill').style.width = Math.round((current/total)*100) + '%';
+  const body = $('stepBody');
+
+  if(state.step === -1){
+    body.innerHTML = `
+      <div class="q-label">¿Cómo te llamás?</div>
+      <div class="q-helper">Tu nombre y tus respuestas son privados: solo los va a ver tu profe, nunca tus compañeros.</div>
+      <input type="text" id="inputAnswer" placeholder="Nombre y apellido" value="${escapeHtml(state.name)}">
+    `;
+  } else {
+    const q = QUESTIONS[state.step];
+    let inner = '';
+    if(q.type === 'names'){
+      inner = `<input type="text" id="inputAnswer" placeholder="Ej: Nombre1, Nombre2" value="${escapeHtml(state.answers[q.id]||'')}">`;
+    } else if(q.type === 'text'){
+      inner = `<textarea id="inputAnswer" placeholder="Escribí acá...">${escapeHtml(state.answers[q.id]||'')}</textarea>`;
+    } else if(q.type === 'choice'){
+      inner = '<div class="choice-list">' + q.options.map(opt=>{
+        const sel = state.answers[q.id] === opt ? 'selected' : '';
+        const checked = state.answers[q.id] === opt ? 'checked' : '';
+        return `<label class="choice-item ${sel}" onclick="selectChoice('${q.id}','${escapeAttr(opt)}')">
+                  <input type="radio" name="choice_${q.id}" ${checked} readonly><span>${escapeHtml(opt)}</span>
+                </label>`;
+      }).join('') + '</div>';
+    }
+    body.innerHTML = `<div class="q-label">${escapeHtml(q.label)}</div>` +
+      (q.helper ? `<div class="q-helper">${escapeHtml(q.helper)}</div>` : '') + inner;
+  }
+
+  $('btnBack').style.visibility = state.step === -1 ? 'hidden' : 'visible';
+  const isLast = state.step === QUESTIONS.length - 1;
+  $('btnNext').textContent = isLast ? 'Enviar' : 'Siguiente';
+}
+
+function selectChoice(qid, opt){
+  state.answers[qid] = opt;
+  renderStudentStep();
+}
+
+async function goNext(){
+  if(state.step === -1){
+    const val = ($('inputAnswer').value || '').trim();
+    if(!val){ alert('Por favor escribí tu nombre.'); return; }
+    state.name = val;
+  } else {
+    const q = QUESTIONS[state.step];
+    if(q.type === 'choice'){
+      if(!state.answers[q.id]){ alert('Elegí una opción para continuar.'); return; }
+    } else {
+      const el = $('inputAnswer');
+      const val = el ? (el.value || '').trim() : '';
+      if(q.id !== 'q7' && !val){ alert('Esta respuesta es necesaria para continuar.'); return; }
+      state.answers[q.id] = val;
+    }
+  }
+
+  if(state.step === QUESTIONS.length - 1){
+    await submitResponse();
+    return;
+  }
+  state.step++;
+  renderStudentStep();
+}
+
+function goBack(){
+  if(state.step === -1) return;
+  const q = QUESTIONS[state.step];
+  if(q && q.type !== 'choice'){
+    const el = $('inputAnswer');
+    if(el) state.answers[q.id] = el.value;
+  }
+  state.step--;
+  renderStudentStep();
+}
+
+async function submitResponse(){
+  showScreen('screen-student-saving');
+  const payload = Object.assign({ studentName: state.name }, state.answers, { submittedAt: new Date().toISOString() });
+  const key = 'sociograma:resp:' + Date.now() + '-' + Math.random().toString(36).slice(2,7);
+  try {
+    const result = await window.storage.set(key, JSON.stringify(payload), true);
+    if(!result) throw new Error('sin resultado');
+    showScreen('screen-student-done');
+  } catch(e){
+    $('fallbackText').value = JSON.stringify(payload, null, 2);
+    showScreen('screen-student-fallback');
+  }
+}
+
+async function copyFallback(){
+  const ta = $('fallbackText');
+  try {
+    await navigator.clipboard.writeText(ta.value);
+  } catch(e){
+    ta.select();
+    document.execCommand('copy');
+  }
+  $('copyMsg').textContent = '¡Copiado!';
+}
+
+// ───────── DOCENTE ─────────
+
+function checkTeacherPassword(){
+  const val = $('teacherPasswordInput').value;
+  if(val === TEACHER_PASSWORD){
+    showScreen('screen-teacher-dashboard');
+    loadDashboard();
+  } else {
+    $('teacherAuthError').textContent = 'Contraseña incorrecta.';
+  }
+}
+
+async function loadDashboard(){
+  $('dashboardBody').innerHTML = '<p class="muted">Cargando respuestas…</p>';
+  try {
+    const listResult = await window.storage.list('sociograma:resp:', true);
+    const keys = (listResult && listResult.keys) || [];
+    const responses = [];
+    for(const k of keys){
+      try {
+        const r = await window.storage.get(k, true);
+        if(r && r.value) responses.push({ key:k, data: JSON.parse(r.value) });
+      } catch(e){ /* se ignora una entrada corrupta */ }
+    }
+    renderDashboard(responses);
+  } catch(e){
+    $('dashboardBody').innerHTML = '<p class="muted">No se pudieron cargar las respuestas. Esta herramienta funciona mejor abierta desde el link compartido, no desde el archivo descargado suelto.</p>';
+  }
+}
+
+function splitNames(raw){
+  if(!raw) return [];
+  return raw.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);
+}
+
+function tallyNames(responses, qid){
+  const map = new Map();
+  responses.forEach(({data})=>{
+    splitNames(data[qid]).forEach(n=>{
+      const k = n.toLowerCase();
+      if(!map.has(k)) map.set(k, { display:n, count:0 });
+      map.get(k).count++;
+    });
+  });
+  return Array.from(map.values()).sort((a,b)=>b.count-a.count);
+}
+
+function tallyChoice(responses, qid, options){
+  const counts = {};
+  options.forEach(o=>counts[o]=0);
+  responses.forEach(({data})=>{ if(counts[data[qid]] !== undefined) counts[data[qid]]++; });
+  return counts;
+}
+
+function renderDashboard(responses){
+  const total = responses.length;
+  if(total === 0){
+    $('dashboardBody').innerHTML = '<p class="muted">Todavía no hay respuestas cargadas.</p>';
+    return;
+  }
+
+  const respondentNames = responses.map(r => (r.data.studentName||'').trim().toLowerCase()).filter(Boolean);
+  let html = `<div class="stat-row"><span>${total} respuesta${total===1?'':'s'} cargada${total===1?'':'s'}</span></div>`;
+
+  const nominationQs = QUESTIONS.filter(q=>q.type==='names');
+  const everNominated = new Set();
+  nominationQs.forEach(q=>{
+    const rank = tallyNames(responses, q.id);
+    rank.forEach(r=>everNominated.add(r.display.toLowerCase()));
+    const max = rank.length ? rank[0].count : 1;
+    html += `<div class="section-title">${escapeHtml(q.label)}</div>`;
+    if(rank.length === 0){
+      html += '<p class="muted" style="font-size:13px;">Sin menciones todavía.</p>';
+    }
+    rank.slice(0,12).forEach(r=>{
+      const width = Math.max(8, Math.round((r.count/max)*100));
+      html += `<div class="rank-item"><div class="rank-name">${escapeHtml(r.display)}</div><div class="rank-bar-track"><div class="rank-bar-fill" style="width:${width}%"></div></div><div class="rank-count">${r.count}</div></div>`;
+    });
+  });
+
+  const neverNamed = respondentNames.filter(n=>!everNominated.has(n));
+  if(neverNamed.length){
+    html += `<div class="flag-box">No aparecen mencionados en ninguna pregunta de elección: ${neverNamed.map(n=>escapeHtml(n)).join(', ')}. Puede valer la pena prestarles atención en la próxima entrevista individual.</div>`;
+  }
+
+  const choiceQs = QUESTIONS.filter(q=>q.type==='choice');
+  choiceQs.forEach(q=>{
+    const counts = tallyChoice(responses, q.id, q.options);
+    html += `<div class="section-title">${escapeHtml(q.label)}</div>`;
+    q.options.forEach(opt=>{
+      const c = counts[opt] || 0;
+      const pct = total ? Math.round((c/total)*100) : 0;
+      html += `<div class="choice-bar-row"><div class="choice-bar-label"><span>${escapeHtml(opt)}</span><span>${c} (${pct}%)</span></div><div class="rank-bar-track"><div class="rank-bar-fill" style="width:${pct}%"></div></div></div>`;
+    });
+  });
+
+  const textQ = QUESTIONS.find(q=>q.type==='text');
+  const openAnswers = responses.map(r=>({ name:r.data.studentName, text:(r.data[textQ.id]||'').trim() })).filter(a=>a.text);
+  html += `<div class="section-title">${escapeHtml(textQ.label)}</div>`;
+  if(openAnswers.length === 0){
+    html += '<p class="muted" style="font-size:13px;">Sin comentarios.</p>';
+  }
+  openAnswers.forEach(a=>{ html += `<div class="raw-row"><b>${escapeHtml(a.name)}</b>${escapeHtml(a.text)}</div>`; });
+
+  html += '<details style="margin-top:22px;"><summary>Ver respuestas individuales completas</summary>';
+  responses.forEach(({data})=>{
+    html += `<div class="raw-row"><b>${escapeHtml(data.studentName)}</b>`;
+    QUESTIONS.forEach(q=>{ html += `<div>${escapeHtml(q.label)}: ${escapeHtml(data[q.id]||'—')}</div>`; });
+    html += '</div>';
+  });
+  html += '</details>';
+
+  $('dashboardBody').innerHTML = html;
+}
+
+async function clearAllResponses(){
+  if(!confirm('¿Borrar todas las respuestas guardadas? Esta acción no se puede deshacer.')) return;
+  try {
+    const listResult = await window.storage.list('sociograma:resp:', true);
+    const keys = (listResult && listResult.keys) || [];
+    for(const k of keys){
+      try { await window.storage.delete(k, true); } catch(e){}
+    }
+    loadDashboard();
+  } catch(e){
+    alert('No se pudieron borrar las respuestas.');
+  }
+}
+</script>
+</body>
+</html>
